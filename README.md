@@ -202,3 +202,32 @@ dataset_custom/
 ### 4. Class Order Mismatch
 - **Cause**: Hardcoded index ordering differing between training and inference.
 - **Fix**: `app.py` reads `class_indices.json` generated directly during the notebook's export step. Always copy both `coffee_disease_model.keras` and `class_indices.json` together.
+
+- 
+---
+
+## 📈 Future Improvements
+
+- Expand the dataset with additional Robusta coffee leaf disease samples.
+- Improve model accuracy through advanced transfer learning techniques.
+- Introduce real-time camera-based disease detection.
+- Develop support for additional coffee leaf diseases and pests.
+- Optimize model performance for mobile and low-resource devices.
+- Integrate disease severity estimation and treatment recommendations.
+
+## 🔬 Research & Development
+
+This project demonstrates the application of deep learning and computer vision in agricultural disease diagnosis. It combines MobileNetV2 transfer learning, image preprocessing, and an interactive Streamlit application to support automated Robusta coffee leaf disease identification.
+
+## 📚 Dataset & Resources
+
+- **Dataset:** [RoCoLe – Robusta Coffee Leaf Dataset](https://www.kaggle.com/code/hyq3rfly/rocole)
+- **Architecture:** MobileNetV2
+- **Framework:** TensorFlow / Keras
+- **Interface:** Streamlit
+- **Language:** Python
+
+---
+
+**Developed with Python, TensorFlow, and a passion for AI-powered agriculture.** 🍃
+
