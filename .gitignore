@@ -12,7 +12,6 @@ spider_mites_100/
 *.zip
 
 # Trained Model Weights & Checkpoints (Store on Kaggle or releases)
-*.keras
 *.h5
 *.tflite
 *.pt

@@ -1,6 +1,6 @@
-# ☕ Robusta Coffee Leaf Disease Detection & Diagnosis AI System
+# 🍃 Robusta Coffee Leaf Disease Diagnosis AI System
 
-An end-to-end Computer Vision system for diagnosing foliar diseases and pests in **Robusta Coffee (*Coffea canephora*)** leaves using Transfer Learning with **MobileNetV2**.
+An operational Computer Vision and agronomic surveillance system for diagnosing foliar diseases and pests in **Robusta Coffee (*Coffea canephora*)** leaves using Transfer Learning with **MobileNetV2**.
 
 ---
 [https://www.kaggle.com/code/hyq3rfly/rocole]

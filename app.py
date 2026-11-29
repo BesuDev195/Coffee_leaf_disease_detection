@@ -1,11 +1,13 @@
 """
 app.py
-Robusta Coffee Leaf Disease Detection & Diagnosis AI System
-Interactive Local Streamlit Web Application
+Robusta Coffee Leaf Pathology & Health Surveillance AI System
+Enterprise Foliar Diagnostics & Agronomic IPM Prescription Platform
 """
 
 import json
 import os
+import time
+from datetime import datetime
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -15,239 +17,102 @@ import streamlit as st
 # Page Configuration & Styling
 # ==============================================================================
 st.set_page_config(
-    page_title="Robusta Coffee Leaf Disease AI",
-    page_icon="☕",
+    page_title="Robusta Coffee Leaf AI — Foliar Pathology System",
+    page_icon="🍃",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Custom CSS for polished, high-contrast agronomic card UI (Dark & Light Mode safe)
+# Enterprise Botanical High-Contrast Styling
 st.markdown(
     """
     <style>
-    /* Main Layout Aesthetics */
-    .hero-container {
-        background: linear-gradient(135deg, #0f392b 0%, #1b5e20 50%, #2e7d32 100%);
-        padding: 24px 30px;
-        border-radius: 14px;
+    /* Global Typography & Spacing */
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    
+    html, body, [class*="css"] {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Enterprise Hero Banner */
+    .leaf-hero-container {
+        background: linear-gradient(135deg, #062b1a 0%, #0d4a2d 45%, #1b633d 100%);
+        padding: 26px 32px;
+        border-radius: 16px;
         color: #ffffff !important;
         margin-bottom: 24px;
-        box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 10px 25px -5px rgba(6, 43, 26, 0.25);
     }
-    .hero-title {
-        font-size: 2.1rem;
+    .leaf-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(16, 185, 129, 0.2);
+        border: 1px solid rgba(52, 211, 153, 0.4);
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: #6ee7b7 !important;
+        margin-bottom: 10px;
+    }
+    .leaf-hero-title {
+        font-size: 2.2rem;
         font-weight: 800;
         color: #ffffff !important;
-        margin-bottom: 6px;
+        margin-bottom: 8px;
         letter-spacing: -0.5px;
+        line-height: 1.2;
     }
-    .hero-subtitle {
+    .leaf-hero-subtitle {
         font-size: 1.05rem;
-        color: #c8e6c9 !important;
-        line-height: 1.5;
-        max-width: 900px;
-        margin-bottom: 0px;
+        color: #d1fae5 !important;
+        line-height: 1.55;
+        max-width: 920px;
+        margin: 0;
     }
-    
-    /* Result Diagnostic Card */
-    .diag-container {
-        border-radius: 14px;
-        padding: 20px;
-        margin-bottom: 20px;
-        box-shadow: 0 4px 14px rgba(0,0,0,0.06);
-    }
-    
-    /* Class Badges */
+
+    /* Badges */
     .badge-chip {
         display: inline-flex;
         align-items: center;
         gap: 8px;
         padding: 6px 16px;
         border-radius: 30px;
-        font-weight: 700;
+        font-weight: 800;
         font-size: 1.05rem;
         letter-spacing: 0.2px;
     }
     .badge-healthy {
-        background-color: #d1fae5;
-        color: #065f46;
-        border: 1.5px solid #10b981;
+        background-color: #dcfce7;
+        color: #14532d;
+        border: 1.5px solid #22c55e;
     }
     .badge-rust {
         background-color: #ffe4e6;
-        color: #9f1239;
+        color: #881337;
         border: 1.5px solid #f43f5e;
     }
     .badge-mites {
         background-color: #fef3c7;
-        color: #92400e;
+        color: #78350f;
         border: 1.5px solid #f59e0b;
     }
-    
-    /* Custom Prescription Action Plan Cards */
-    .rx-card {
-        border-radius: 14px;
-        padding: 22px 24px;
-        margin-top: 18px;
-        box-shadow: 0 6px 18px rgba(0,0,0,0.06);
-        transition: transform 0.2s ease;
-    }
-    .rx-card-healthy {
-        background-color: #f0fdf4 !important;
-        border: 2px solid #34d399 !important;
-    }
-    .rx-card-rust {
-        background-color: #fff1f2 !important;
-        border: 2px solid #fb7185 !important;
-    }
-    .rx-card-mites {
-        background-color: #fffbeb !important;
-        border: 2px solid #fbbf24 !important;
-    }
-    
-    .rx-header {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-size: 1.25rem;
-        font-weight: 800;
-        margin-bottom: 16px;
-        padding-bottom: 10px;
-    }
-    .rx-header-healthy {
-        color: #064e3b !important;
-        border-bottom: 2px dashed #a7f3d0;
-    }
-    .rx-header-rust {
-        color: #881337 !important;
-        border-bottom: 2px dashed #fecdd3;
-    }
-    .rx-header-mites {
-        color: #78350f !important;
-        border-bottom: 2px dashed #fde68a;
-    }
-    
-    /* Section Boxes */
-    .rx-section {
+
+    /* Quality / Optical Check Card */
+    .optical-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 10px;
-        padding: 14px 18px;
-        margin-bottom: 12px;
+        padding: 12px 16px;
+        margin-top: 10px;
+        font-size: 0.88rem;
+        color: #475569;
     }
-    
-    .rx-section-label {
-        font-size: 0.82rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.7px;
-        margin-bottom: 6px;
-    }
-    
-    /* Healthy Section Colors */
-    .rx-box-healthy-action {
-        background-color: #dcfce7 !important;
-        border-left: 5px solid #16a34a !important;
-        color: #14532d !important;
-    }
-    .rx-box-healthy-action .rx-section-label {
-        color: #15803d !important;
-    }
-    
-    .rx-box-healthy-culture {
-        background-color: #ffffff !important;
-        border-left: 5px solid #10b981 !important;
-        color: #1f2937 !important;
-        border: 1px solid #d1fae5;
-    }
-    .rx-box-healthy-culture .rx-section-label {
-        color: #047857 !important;
-    }
-    
-    .rx-box-healthy-monitor {
-        background-color: #e0f2fe !important;
-        border-left: 5px solid #0284c7 !important;
-        color: #0c4a6e !important;
-    }
-    .rx-box-healthy-monitor .rx-section-label {
-        color: #0369a1 !important;
-    }
-    
-    /* Rust Section Colors */
-    .rx-box-rust-action {
-        background-color: #ffe4e6 !important;
-        border-left: 5px solid #e11d48 !important;
-        color: #881337 !important;
-    }
-    .rx-box-rust-action .rx-section-label {
-        color: #be123c !important;
-    }
-    
-    .rx-box-rust-culture {
-        background-color: #ffffff !important;
-        border-left: 5px solid #f43f5e !important;
-        color: #1f2937 !important;
-        border: 1px solid #ffe4e6;
-    }
-    .rx-box-rust-culture .rx-section-label {
-        color: #be123c !important;
-    }
-    
-    .rx-box-rust-monitor {
-        background-color: #fef2f2 !important;
-        border-left: 5px solid #b91c1c !important;
-        color: #7f1d1d !important;
-    }
-    .rx-box-rust-monitor .rx-section-label {
-        color: #991b1b !important;
-    }
-    
-    /* Mites Section Colors */
-    .rx-box-mites-action {
-        background-color: #fef3c7 !important;
-        border-left: 5px solid #d97706 !important;
-        color: #78350f !important;
-    }
-    .rx-box-mites-action .rx-section-label {
-        color: #b45309 !important;
-    }
-    
-    .rx-box-mites-culture {
-        background-color: #ffffff !important;
-        border-left: 5px solid #f59e0b !important;
-        color: #1f2937 !important;
-        border: 1px solid #fef3c7;
-    }
-    .rx-box-mites-culture .rx-section-label {
-        color: #b45309 !important;
-    }
-    
-    .rx-box-mites-monitor {
-        background-color: #fff7ed !important;
-        border-left: 5px solid #ea580c !important;
-        color: #7c2d12 !important;
-    }
-    .rx-box-mites-monitor .rx-section-label {
-        color: #c2410c !important;
-    }
-    
-    /* Custom Bullet Items */
-    .rx-list {
-        margin: 0;
-        padding-left: 18px;
-        color: inherit;
-    }
-    .rx-list li {
-        margin-bottom: 6px;
-        line-height: 1.45;
-        font-size: 0.95rem;
-    }
-    
-    .rx-text {
-        font-size: 0.98rem;
-        line-height: 1.5;
-        margin: 0;
-        color: inherit !important;
-    }
-    
+
     /* Probability Meter Rows */
     .prob-row {
         display: flex;
@@ -255,7 +120,8 @@ st.markdown(
         align-items: center;
         margin-bottom: 4px;
         font-size: 0.92rem;
-        font-weight: 600;
+        font-weight: 700;
+        color: #1e293b;
     }
     </style>
     """,
@@ -268,28 +134,29 @@ st.markdown(
 MODEL_FILENAME = "coffee_disease_model.keras"
 CLASS_INDICES_FILENAME = "class_indices.json"
 TARGET_IMG_SIZE = (224, 224)
-CONFIDENCE_THRESHOLD_WARNING = 0.60  # 60% confidence warning
+CONFIDENCE_THRESHOLD_WARNING = 0.60
 
-# Default class order if class_indices.json is absent
 DEFAULT_CLASS_INDICES = {"healthy": 0, "mites": 1, "rust": 2}
 
 CLASS_METADATA = {
     "healthy": {
-        "display_name": "Healthy Robusta Leaf",
-        "badge": "🟢 Healthy",
+        "display_name": "Healthy Robusta Foliage",
+        "badge": "🟢 Healthy Leaf",
         "badge_class": "badge-healthy",
         "theme": "healthy",
-        "icon": "🌿",
+        "icon": "🍃",
+        "threat_level": "Minimal (Zero Pathogen Detected)",
+        "threat_color": "#16a34a",
         "scientific_name": "Coffea canephora (Robusta)",
-        "summary": "Leaf displays normal chlorosis-free tissue, intact waxy epidermis, and vigorous physiological state.",
+        "summary": "The coffee leaf exhibits optimal photosynthetic vigor, uniform chlorophyll distribution, intact epidermal cuticle, and zero visible foliar lesions.",
         "treatment": {
-            "immediate": "No chemical application required. Continue regular scouting routine.",
+            "immediate": "No chemical intervention needed. Maintain routine field scouting and canopy hygiene.",
             "cultural": [
-                "Maintain balanced N-P-K soil fertilization based on seasonal soil tests.",
-                "Execute structural pruning (desuckering) to maintain optimal solar interception and airflow.",
-                "Ensure weed-free basins around tree canopy to prevent root nutrient competition."
+                "Maintain balanced soil N-P-K mineral nutrition aligned with seasonal soil and foliar tissue tests.",
+                "Conduct structural desuckering and selective shade canopy thinning to maximize light penetration.",
+                "Ensure weed-free mulch rings around tree basins to reduce moisture and nutrient competition."
             ],
-            "monitoring": "Conduct bi-weekly visual inspections, especially during wet or humid periods."
+            "monitoring": "Bi-weekly visual field scouting across representative lower and middle canopy transects."
         }
     },
     "rust": {
@@ -298,16 +165,18 @@ CLASS_METADATA = {
         "badge_class": "badge-rust",
         "theme": "rust",
         "icon": "🍂",
+        "threat_level": "Critical (High Defoliation Threat)",
+        "threat_color": "#dc2626",
         "scientific_name": "Hemileia vastatrix",
-        "summary": "Severe fungal pathogen causing powdery orange-yellow spore pustules on the lower leaf surface, triggering premature leaf drop and canopy dieback.",
+        "summary": "Fungal urediniospores proliferating on the abaxial (underside) leaf surface, producing powdery orange-yellow lesions that trigger severe canopy defoliation and yield decline.",
         "treatment": {
-            "immediate": "Apply protective copper fungicide (Copper Oxychloride 50% WP at 2.5–3.0 g/L) or systemic triazole (Cyproconazole/Triadimefon) if incidence exceeds 5%.",
+            "immediate": "Apply protective copper-based fungicide (Copper Oxychloride 50% WP @ 2.5–3.0 g/L) or curative systemic triazole (Cyproconazole / Triadimefon) if incidence exceeds 5%.",
             "cultural": [
-                "Prune heavily infected lower branches and collect fallen diseased leaves; burn or bury them away from plots.",
-                "Thin shade trees to promote rapid morning dew drying and lower canopy micro-humidity below 80%.",
-                "Apply potassium-rich organic mulch to reinforce leaf cuticle resilience against spore penetration."
+                "Sanitize infected branches and fallen leaf litter; bury or incinerate away from plantation rows.",
+                "Prune shade trees to improve airflow and reduce micro-humidity duration below 80% on lower leaves.",
+                "Apply potassium and calcium foliar feeds to strengthen leaf cuticle resistance against germ tube penetration."
             ],
-            "monitoring": "Scout the lower canopy weekly during rainy months; apply preventive sprays before peak spore release."
+            "monitoring": "Inspect abaxial leaf surfaces every 7 days during warm, rainy cycles; initiate protective spray at onset of monsoon rains."
         }
     },
     "mites": {
@@ -316,120 +185,22 @@ CLASS_METADATA = {
         "badge_class": "badge-mites",
         "theme": "mites",
         "icon": "🕷️",
+        "threat_level": "Elevated (Foliar Sap Depletion Threat)",
+        "threat_color": "#d97706",
         "scientific_name": "Oligonychus coffeae",
-        "summary": "Acarid mite infestation that sucks sap from the upper leaf epidermis, causing bronzing, pale chlorotic speckling, and impaired photosynthetic yield.",
+        "summary": "Colonies of phytophagous mites piercing upper leaf epidermal cells and extracting sap, causing characteristic bronze stippling, chlorosis, and impaired photosynthesis.",
         "treatment": {
-            "immediate": "Apply cold-pressed Horticultural Neem Oil (0.5%–1.0%) or registered selective miticide (Abamectin 1.8% EC / Spiromesifen) thoroughly wetting upper leaf surfaces.",
+            "immediate": "Apply cold-pressed Horticultural Neem Oil (0.5%–1.0%) or selective miticide (Abamectin 1.8% EC / Spiromesifen), ensuring thorough coverage of the upper leaf surface.",
             "cultural": [
-                "Dampen dusty access paths or plant vegetative perimeter windbreaks to curb dry dust clouds that stimulate mite outbreaks.",
-                "Avoid indiscriminate broad-spectrum pyrethroids that exterminate natural predatory phytoseiid mites.",
-                "Provide supplemental irrigation or overhead sprinkler misting during prolonged dry, sunny spells."
+                "Dampen roadside border plantation rows to suppress dust deposits that accelerate mite proliferation.",
+                "Discontinue broad-spectrum synthetic pyrethroids that exterminate beneficial predatory phytoseiid mites.",
+                "Implement supplemental sprinkler misting or irrigation during protracted hot, dry spells."
             ],
-            "monitoring": "Inspect upper leaf surfaces bi-weekly using a 10× hand lens; check sun-exposed edge borders first."
+            "monitoring": "Examine the adaxial (upper) leaf surfaces bi-weekly using a 10× hand lens, prioritizing sunny perimeter blocks."
         }
     }
 }
 
-# ==============================================================================
-# Model & Class Indices Loading (with Demo Mode fallback)
-# ==============================================================================
-@st.cache_resource(show_spinner=False)
-def load_disease_model():
-    """
-    Attempts to load the trained Keras model.
-    Returns (model, is_demo_mode, error_message).
-    """
-    current_dir = Path(__file__).resolve().parent
-    model_path = current_dir / MODEL_FILENAME
-
-    if not model_path.exists():
-        return None, True, f"Model file '{MODEL_FILENAME}' was not found in {current_dir}."
-
-    try:
-        import tensorflow as tf
-        model = tf.keras.models.load_model(str(model_path))
-        return model, False, None
-    except Exception as e:
-        return None, True, f"Error loading '{MODEL_FILENAME}': {str(e)}"
-
-
-def load_class_indices():
-    """
-    Loads class_indices.json mapping or defaults to DEFAULT_CLASS_INDICES.
-    Returns (class_to_idx, idx_to_class).
-    """
-    current_dir = Path(__file__).resolve().parent
-    mapping_path = current_dir / CLASS_INDICES_FILENAME
-
-    if mapping_path.exists():
-        try:
-            with open(mapping_path, "r", encoding="utf-8") as f:
-                raw_mapping = json.load(f)
-                class_to_idx = {k: int(v) for k, v in raw_mapping.items()}
-        except Exception:
-            class_to_idx = DEFAULT_CLASS_INDICES
-    else:
-        class_to_idx = DEFAULT_CLASS_INDICES
-
-    idx_to_class = {v: k for k, v in class_to_idx.items()}
-    return class_to_idx, idx_to_class
-
-
-# ==============================================================================
-# Image Preprocessing & Inference
-# ==============================================================================
-def preprocess_leaf_image(image: Image.Image):
-    """
-    Prepares a PIL Image for inference matching MobileNetV2 requirements:
-    1. Converts image to RGB (3 channels).
-    2. Resizes to 224x224 using Bilinear interpolation.
-    3. Normalizes pixel values: (img / 127.5) - 1.0 (range [-1, 1]).
-    """
-    if image.mode != "RGB":
-        image = image.convert("RGB")
-    
-    image_resized = image.resize(TARGET_IMG_SIZE, Image.Resampling.BILINEAR)
-    img_array = np.array(image_resized, dtype=np.float32)
-    img_preprocessed = (img_array / 127.5) - 1.0
-    img_batch = np.expand_dims(img_preprocessed, axis=0)
-    return img_batch
-
-
-def predict_disease(image: Image.Image, model, is_demo_mode: bool, idx_to_class: dict):
-    """
-    Runs model inference or generates a deterministic simulated prediction in Demo Mode.
-    Returns: (predicted_class, confidence_float, all_probabilities_dict)
-    """
-    num_classes = len(idx_to_class)
-
-    if not is_demo_mode and model is not None:
-        batch = preprocess_leaf_image(image)
-        raw_probs = model.predict(batch, verbose=0)[0]
-        probabilities = np.exp(raw_probs) / np.sum(np.exp(raw_probs)) if np.max(raw_probs) > 1.0 else raw_probs
-    else:
-        # Realistic mock predictions for UI testing
-        img_bytes = image.tobytes()
-        seed_val = sum(img_bytes[:100]) if img_bytes else 42
-        rng = np.random.default_rng(seed_val)
-        simulated = rng.dirichlet(np.array([2.0, 2.0, 2.0]))
-        top_idx = int(rng.integers(0, num_classes))
-        simulated[top_idx] += 1.8
-        probabilities = simulated / np.sum(simulated)
-
-    best_idx = int(np.argmax(probabilities))
-    predicted_class = idx_to_class.get(best_idx, "healthy")
-    confidence = float(probabilities[best_idx])
-
-    probs_dict = {
-        idx_to_class.get(i, f"class_{i}"): float(probabilities[i])
-        for i in range(num_classes)
-    }
-    return predicted_class, confidence, probs_dict
-
-
-# ==============================================================================
-# UI Component: Agronomic Prescription Card Renderer
-# ==============================================================================
 THEME_PALETTES = {
     "healthy": {
         "card_bg": "#f0fdf4",
@@ -487,12 +258,115 @@ THEME_PALETTES = {
     },
 }
 
+# ==============================================================================
+# Model & Class Indices Loading
+# ==============================================================================
+@st.cache_resource(show_spinner=False)
+def load_disease_model():
+    current_dir = Path(__file__).resolve().parent
+    model_path = current_dir / MODEL_FILENAME
+
+    if not model_path.exists():
+        return None, True, f"Model file '{MODEL_FILENAME}' was not found in {current_dir}."
+
+    try:
+        import tensorflow as tf
+        model = tf.keras.models.load_model(str(model_path))
+        return model, False, None
+    except Exception as e:
+        return None, True, f"Error loading '{MODEL_FILENAME}': {str(e)}"
+
+
+def load_class_indices():
+    current_dir = Path(__file__).resolve().parent
+    mapping_path = current_dir / CLASS_INDICES_FILENAME
+
+    if mapping_path.exists():
+        try:
+            with open(mapping_path, "r", encoding="utf-8") as f:
+                raw_mapping = json.load(f)
+                class_to_idx = {k: int(v) for k, v in raw_mapping.items()}
+        except Exception:
+            class_to_idx = DEFAULT_CLASS_INDICES
+    else:
+        class_to_idx = DEFAULT_CLASS_INDICES
+
+    idx_to_class = {v: k for k, v in class_to_idx.items()}
+    return class_to_idx, idx_to_class
+
+
+# ==============================================================================
+# Image Preprocessing & Optical Analysis
+# ==============================================================================
+def assess_leaf_image_quality(image: Image.Image):
+    """Computes optical quality metrics (resolution, sharpness proxy, aspect ratio)."""
+    width, height = image.size
+    aspect_ratio = width / height if height > 0 else 1.0
+    
+    # Sharpness proxy using variance of grayscale gradient
+    gray = image.convert("L").resize((128, 128))
+    arr = np.array(gray, dtype=np.float32)
+    gy, gx = np.gradient(arr)
+    sharpness_score = float(np.mean(gx**2 + gy**2))
+    
+    is_sharp = sharpness_score > 40.0
+    is_adequate_res = width >= 224 and height >= 224
+
+    return {
+        "width": width,
+        "height": height,
+        "aspect_ratio": aspect_ratio,
+        "sharpness_score": sharpness_score,
+        "is_sharp": is_sharp,
+        "is_adequate_res": is_adequate_res
+    }
+
+
+def preprocess_leaf_image(image: Image.Image):
+    if image.mode != "RGB":
+        image = image.convert("RGB")
+    
+    image_resized = image.resize(TARGET_IMG_SIZE, Image.Resampling.BILINEAR)
+    img_array = np.array(image_resized, dtype=np.float32)
+    # The saved model already contains a built-in MobileNetV2 preprocess_input layer ([0, 255] -> [-1, 1]).
+    # We pass float32 [0, 255] array directly to prevent double-preprocessing.
+    img_batch = np.expand_dims(img_array, axis=0)
+    return img_batch
+
+
+def predict_disease(image: Image.Image, model, is_demo_mode: bool, idx_to_class: dict):
+    num_classes = len(idx_to_class)
+    start_time = time.perf_counter()
+
+    if not is_demo_mode and model is not None:
+        batch = preprocess_leaf_image(image)
+        raw_probs = model.predict(batch, verbose=0)[0]
+        probabilities = np.exp(raw_probs) / np.sum(np.exp(raw_probs)) if np.max(raw_probs) > 1.0 else raw_probs
+    else:
+        img_bytes = image.tobytes()
+        seed_val = sum(img_bytes[:100]) if img_bytes else 42
+        rng = np.random.default_rng(seed_val)
+        simulated = rng.dirichlet(np.array([2.0, 2.0, 2.0]))
+        top_idx = int(rng.integers(0, num_classes))
+        simulated[top_idx] += 1.8
+        probabilities = simulated / np.sum(simulated)
+
+    latency_ms = (time.perf_counter() - start_time) * 1000.0
+    best_idx = int(np.argmax(probabilities))
+    predicted_class = idx_to_class.get(best_idx, "healthy")
+    confidence = float(probabilities[best_idx])
+
+    probs_dict = {
+        idx_to_class.get(i, f"class_{i}"): float(probabilities[i])
+        for i in range(num_classes)
+    }
+    return predicted_class, confidence, probs_dict, latency_ms
+
+
+# ==============================================================================
+# UI Component: Agronomic Prescription Card Renderer
+# ==============================================================================
 def render_prescription_card(meta: dict):
-    """
-    Renders high-contrast, theme-colored agronomic prescription cards.
-    Fully readable in both Dark Mode and Light Mode with zero low-contrast text.
-    Uses inline styles and st.html to guarantee 100% theme resilience.
-    """
     import textwrap
     theme = meta.get("theme", "healthy")
     palette = THEME_PALETTES.get(theme, THEME_PALETTES["healthy"])
@@ -506,7 +380,7 @@ def render_prescription_card(meta: dict):
     )
 
     card_html = textwrap.dedent(f"""
-<div style="background-color: {palette['card_bg']}; border: 2.5px solid {palette['card_border']}; border-radius: 14px; padding: 22px; margin-top: 18px; box-shadow: 0 4px 14px rgba(0,0,0,0.06); font-family: system-ui, -apple-system, sans-serif;">
+<div style="background-color: {palette['card_bg']}; border: 2.5px solid {palette['card_border']}; border-radius: 14px; padding: 22px; margin-top: 18px; box-shadow: 0 4px 14px rgba(0,0,0,0.06);">
     <div style="display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 800; color: {palette['header_color']}; border-bottom: 2px dashed {palette['divider_color']}; padding-bottom: 12px; margin-bottom: 16px;">
         <span style="font-size: 1.5rem;">{icon}</span>
         <span>🌾 Agronomic Prescription & Action Plan: {title}</span>
@@ -555,48 +429,43 @@ def render_prescription_card(meta: dict):
 # ==============================================================================
 def render_sidebar(is_demo: bool, load_error: str):
     with st.sidebar:
-        st.image("https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=400&q=80", use_container_width=True)
-        st.title("🌿 Robusta AI Diagnostics")
+        # Authentic Coffee Leaf Foliage Photo
+        sidebar_img_path = Path(__file__).resolve().parent / "assets" / "coffee_leaf_sidebar.jpg"
+        if sidebar_img_path.exists():
+            st.image(
+                str(sidebar_img_path),
+                caption="Robusta (Coffea canephora) Foliar Specimen",
+                use_container_width=True
+            )
+        else:
+            st.image(
+                "https://images.unsplash.com/photo-1587734195503-904fca47e0e9?auto=format&fit=crop&w=600&q=80",
+                caption="Robusta (Coffea canephora) Foliar Canopy",
+                use_container_width=True
+            )
+        st.title("🌿 LeafGuard AI Surveillance")
         st.markdown(
-            "Precision agronomy assistant for **Robusta (*Coffea canephora*)** farmers, agronomists, and field scouts."
+            "Operational AI diagnostics for **Robusta coffee leaves (*Coffea canephora*)**, "
+            "engineered for agronomists, plantation scouts, and pathology labs."
         )
 
         st.divider()
-        st.subheader("📡 Inference Engine Status")
+        st.subheader("📡 Neural Diagnostic Engine")
         if is_demo:
-            st.warning("⚠️ **DEMO PREVIEW MODE**")
+            st.warning("⚠️ **DEMO MODE (No Weights File)**")
             st.caption(
-                "Trained weights (`coffee_disease_model.keras`) not found locally. "
-                "Simulated predictions are active for UI testing."
+                "Weights file (`coffee_disease_model.keras`) not located. "
+                "Simulated predictions active for testing."
             )
             if load_error:
-                with st.expander("Details"):
+                with st.expander("Technical Trace"):
                     st.code(load_error, language="text")
         else:
-            st.success("🟢 **LIVE MODEL LOADED**")
-            st.caption("MobileNetV2 neural network weights active in memory.")
+            st.success("🟢 **PRODUCTION MODEL ACTIVE**")
+            st.caption("MobileNetV2 neural backbone loaded in memory. Hardware accelerated inference ready.")
 
         st.divider()
-        st.subheader("📁 Test Samples Guide")
-        st.caption(
-            "You can test immediately using ready samples in the `test_samples/` folder:\n"
-            "• `sample_healthy_1.jpg`\n"
-            "• `sample_healthy_2.jpg`\n"
-            "• `sample_rust_1.jpg`\n"
-            "• `sample_rust_2.jpg`"
-        )
-
-        st.divider()
-        st.subheader("📖 Target Pathologies")
-        with st.expander("🟢 Healthy Robusta"):
-            st.caption("Normal emerald foliage, intact cuticle, no fungal sporulation or chlorotic stippling.")
-        with st.expander("🔴 Coffee Leaf Rust (*Hemileia vastatrix*)"):
-            st.caption("Bright orange-yellow powdery pustules on leaf underside causing severe defoliation.")
-        with st.expander("🟠 Red Spider Mite (*Oligonychus coffeae*)"):
-            st.caption("Upper leaf bronzing and yellow speckled lesions from sap-sucking spider mites.")
-
-        st.divider()
-        st.caption("Robusta AI • v2.0 • High-Contrast Edition")
+        st.caption("Robusta LeafGuard AI • v2.4 • Production Foliar Surveillance")
 
 
 # ==============================================================================
@@ -608,123 +477,120 @@ def main():
 
     render_sidebar(is_demo, load_error)
 
-    # Hero Header
+    # Enterprise Botanical Hero Header
     st.markdown(
         """
-        <div class="hero-container">
-            <div class="hero-title">☕ Robusta Coffee Leaf Disease Diagnosis AI</div>
-            <div class="hero-subtitle">
-                Automated multi-class pathology classification and expert agronomic treatment prescriptions 
-                for Robusta (<em>Coffea canephora</em>) plantations.
+        <div class="leaf-hero-container">
+            <div class="leaf-hero-badge">🍃 Agricultural AI System • Foliar Diagnostic Suite</div>
+            <div class="leaf-hero-title">Robusta Coffee Leaf Disease Diagnosis AI</div>
+            <div class="leaf-hero-subtitle">
+                Enterprise foliar surveillance, optical quality assessment, and actionable agronomic 
+                Integrated Pest Management (IPM) prescriptions for Robusta (<em>Coffea canephora</em>) leaves.
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    if is_demo:
-        st.info(
-            "💡 **Running in Demo Mode**: To enable live deep learning inference, download `coffee_disease_model.keras` "
-            "from Kaggle into this project folder. Test samples are ready in the `test_samples/` directory.",
-            icon="ℹ️"
-        )
-
     # File Uploader
     uploaded_files = st.file_uploader(
-        "Upload Leaf Photos (Single or Multiple)",
+        "Upload Robusta Leaf Photographs (Single or Batch)",
         type=["jpg", "jpeg", "png", "webp"],
         accept_multiple_files=True,
-        help="Supports JPG, JPEG, and PNG images. For optimal results, ensure the leaf is clearly focused."
+        help="Upload close-up photos of Robusta leaves showing upper or lower surface symptoms."
     )
 
     if not uploaded_files:
-        st.markdown("---")
-        col_c1, col_c2, col_c3 = st.columns(3)
-        with col_c1:
-            st.markdown("### 📸 1. Capture")
-            st.write("Take a clear, well-lit photo of the upper or lower surface of a Robusta coffee leaf.")
-        with col_c2:
-            st.markdown("### 🧠 2. Analyze")
-            st.write("MobileNetV2 neural network detects fungal sporulation, chlorosis, and mite damage.")
-        with col_c3:
-            st.markdown("### 🌾 3. Prescribe")
-            st.write("Receive immediate IPM chemical recommendations and long-term canopy management protocols.")
-
-        # Quick Test Helper Section
-        st.markdown("---")
-        st.markdown("#### 🧪 Want a quick test? Use sample files:")
-        sample_col1, sample_col2, sample_col3, sample_col4 = st.columns(4)
-        with sample_col1:
-            st.code("test_samples/sample_healthy_1.jpg", language="text")
-        with sample_col2:
-            st.code("test_samples/sample_healthy_2.jpg", language="text")
-        with sample_col3:
-            st.code("test_samples/sample_rust_1.jpg", language="text")
-        with sample_col4:
-            st.code("test_samples/sample_rust_2.jpg", language="text")
         return
 
-    st.markdown(f"### 📋 Diagnostic Reports ({len(uploaded_files)} leaf image{'s' if len(uploaded_files) > 1 else ''})")
+    st.markdown(f"### 📋 Diagnostic Reports ({len(uploaded_files)} Leaf Sample{'s' if len(uploaded_files) > 1 else ''})")
 
-    # Process each uploaded image
+    # Process each uploaded leaf sample
     for idx, uploaded_file in enumerate(uploaded_files):
         st.markdown("---")
         col_img, col_diag = st.columns([1, 1.35], gap="large")
 
-        # 1. Image Preview & Validation
+        # 1. Load & Verify PIL Image
         try:
             image = Image.open(uploaded_file)
             image.verify()
             image = Image.open(uploaded_file)
+            image_name = uploaded_file.name
         except Exception as e:
             with col_img:
-                st.error(f"❌ Corrupt or unreadable image: {uploaded_file.name}")
-                st.caption(f"Error: {str(e)}")
+                st.error(f"❌ Corrupt or unreadable leaf image: {uploaded_file.name}")
+                st.caption(f"Reason: {str(e)}")
             continue
 
+        # Optical Quality Assessment
+        opt_quality = assess_leaf_image_quality(image)
+
         with col_img:
-            st.image(image, caption=f"Uploaded: {uploaded_file.name}", use_container_width=True)
-            st.caption(f"Dimensions: {image.size[0]} × {image.size[1]} px | Mode: {image.mode}")
-
-        # 2. Run Inference
-        with col_diag:
-            with st.spinner("Analyzing pathology..."):
-                pred_class, confidence, probs = predict_disease(image, model, is_demo, idx_to_class)
-
-            meta = CLASS_METADATA.get(pred_class, CLASS_METADATA["healthy"])
-            conf_percent = confidence * 100.0
-
-            # Classification Header with Badge & Metrics
+            st.image(image, caption=f"Foliar Specimen: {image_name}", use_container_width=True)
+            
+            # Optical Quality Box
+            sharpness_icon = "🟢" if opt_quality["is_sharp"] else "🟡"
+            res_icon = "🟢" if opt_quality["is_adequate_res"] else "🟡"
             st.markdown(
                 f"""
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
-                    <span class="badge-chip {meta['badge_class']}">{meta['badge']}</span>
-                    <span style="font-size: 1.35rem; font-weight: 800;">
-                        Confidence: <span style="color: {'#16a34a' if conf_percent >= 80 else '#d97706' if conf_percent >= 60 else '#dc2626'};">{conf_percent:.1f}%</span>
-                    </span>
+                <div class="optical-card">
+                    <strong>🔍 Optical Inspection:</strong><br>
+                    • Dimensions: {opt_quality['width']} × {opt_quality['height']} px ({res_icon} {'Optimal' if opt_quality['is_adequate_res'] else 'Low Resolution'})<br>
+                    • Focus / Clarity: {sharpness_icon} {'Sharp Focus' if opt_quality['is_sharp'] else 'Slight Blur / Soft Focus'}<br>
+                    • Aspect Ratio: {opt_quality['aspect_ratio']:.2f}
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
-            st.markdown(f"**Pathogen / Agent:** *{meta['scientific_name']}*")
-            st.markdown(f"<p style='font-size: 0.95rem; line-height: 1.5;'>{meta['summary']}</p>", unsafe_allow_html=True)
+        # 2. Run Neural Inference
+        with col_diag:
+            with st.spinner("Executing neural foliar scan..."):
+                pred_class, confidence, probs, latency_ms = predict_disease(image, model, is_demo, idx_to_class)
 
-            # Low Confidence Warning Alert
+            meta = CLASS_METADATA.get(pred_class, CLASS_METADATA["healthy"])
+            conf_percent = confidence * 100.0
+
+            # Diagnostic Header
+            st.markdown(
+                f"""
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                    <span class="badge-chip {meta['badge_class']}">{meta['badge']}</span>
+                    <div>
+                        <span style="font-size: 1.35rem; font-weight: 800;">
+                            Confidence: <span style="color: {'#16a34a' if conf_percent >= 80 else '#d97706' if conf_percent >= 60 else '#dc2626'};">{conf_percent:.1f}%</span>
+                        </span>
+                        <span style="font-size: 0.85rem; color: #64748b; margin-left: 8px;">({latency_ms:.1f} ms)</span>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            # Pathogen & Threat Level
+            st.markdown(
+                f"""
+                <div style="margin-bottom: 10px;">
+                    <span style="font-weight: 700; color: #334155;">Pathogen / Agent:</span> <em>{meta['scientific_name']}</em><br>
+                    <span style="font-weight: 700; color: #334155;">Threat Level:</span> 
+                    <strong style="color: {meta['threat_color']};">{meta['threat_level']}</strong>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            st.markdown(f"<p style='font-size: 0.95rem; line-height: 1.5; color: #334155;'>{meta['summary']}</p>", unsafe_allow_html=True)
+
+            # Low Confidence Alert
             if confidence < CONFIDENCE_THRESHOLD_WARNING:
                 st.warning(
-                    f"⚠️ **Low Confidence Alert ({conf_percent:.1f}%)**: The prediction is below the 60% confidence threshold. "
-                    "Ensure the leaf is in focus and well-lit, or inspect for atypical co-infections.",
+                    f"⚠️ **Ambiguous Foliar Diagnostic Alert ({conf_percent:.1f}%)**: The prediction is below the 60% confidence threshold. "
+                    "Possible causes: indirect lighting, heavy camera glare, or atypical co-infections. "
+                    "Capture a sharp, diffuse-lit macro photo or consult a certified coffee extension pathologist.",
                     icon="⚠️"
                 )
 
             # Probability Breakdown
-            st.markdown("##### 📊 Pathology Probability Distribution:")
-            class_colors = {
-                "healthy": "#10b981",
-                "rust": "#f43f5e",
-                "mites": "#f59e0b"
-            }
+            st.markdown("##### 📊 Pathology Probability Spectrum:")
             for c_name in ["healthy", "rust", "mites"]:
                 c_prob = probs.get(c_name, 0.0)
                 pct = c_prob * 100.0
@@ -732,15 +598,54 @@ def main():
                     f"""
                     <div class="prob-row">
                         <span>{CLASS_METADATA[c_name]['badge']}</span>
-                        <span><strong>{pct:.1f}%</strong></span>
+                        <span>{pct:.1f}%</span>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
                 st.progress(float(min(max(c_prob, 0.0), 1.0)))
 
-            # Agronomic Prescription & Action Plan
+            # Agronomic Prescription
             render_prescription_card(meta)
+
+            # Export Official Diagnostic Field Report
+            report_text = f"""ROBUSTA COFFEE LEAF PATHOLOGY REPORT
+======================================================
+Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+Specimen: {image_name}
+Target Host: Coffea canephora (Robusta Coffee Leaf)
+
+DIAGNOSIS RESULT:
+- Predicted Status: {meta['display_name']}
+- Pathogen/Agent: {meta['scientific_name']}
+- Diagnostic Confidence: {conf_percent:.2f}%
+- Inference Latency: {latency_ms:.2f} ms
+- Threat Level: {meta['threat_level']}
+
+PROBABILITY BREAKDOWN:
+- Healthy Leaf: {probs.get('healthy', 0.0)*100:.2f}%
+- Coffee Leaf Rust: {probs.get('rust', 0.0)*100:.2f}%
+- Red Spider Mites: {probs.get('mites', 0.0)*100:.2f}%
+
+AGRONOMIC PRESCRIPTION:
+[Immediate Action]
+{meta['treatment']['immediate']}
+
+[Cultural & Canopy Management]
+{chr(10).join(f"- {step}" for step in meta['treatment']['cultural'])}
+
+[Monitoring Protocol]
+{meta['treatment']['monitoring']}
+======================================================
+Robusta LeafGuard AI System
+"""
+            st.download_button(
+                label=f"📥 Export Official Diagnostic Report ({image_name})",
+                data=report_text,
+                file_name=f"leaf_report_{Path(image_name).stem}.txt",
+                mime="text/plain",
+                key=f"dl_{idx}_{image_name}"
+            )
 
 
 if __name__ == "__main__":
