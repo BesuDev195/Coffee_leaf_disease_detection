@@ -18,16 +18,21 @@ An operational Computer Vision and agronomic surveillance system for diagnosing 
 ## 📁 Project Structure
 
 ```
-coffee/
-├── app.py                         # Interactive local Streamlit web application
-├── class_indices.json             # Class-to-index mapping (updated by notebook)
-├── generate_notebook.py           # Standalone Python script to generate the notebook
-├── process_custom_data.py         # Standardizes, resizes (224x224), labels & zips raw photos
+Coffee_leaf_disease_detection/
+├── app.py                         # Enterprise Streamlit foliar diagnosis web application
+├── coffee_disease_model.keras     # Trained MobileNetV2 deep learning weights (16.2 MB)
+├── class_indices.json             # Class-to-index mapping (healthy, mites, rust)
+├── assets/                        # UI assets (botanical coffee leaf photo)
+├── test_samples/                  # Ready-to-test verified leaf photos (healthy, rust, mites)
+├── API_DOCUMENTATION.md           # Full REST API specification (endpoints, schemas, curl/python)
+├── JIRA_PROJECT_RECORD.md         # Scrum Agile backlog (Epics, User Stories, Acceptance Criteria)
+├── info.md                        # Dataset distribution, class imbalance & math formulas
+├── generate_notebook.py           # Standalone Python script to generate the training notebook
+├── process_custom_data.py         # Standardizes, resizes (224x224), labels & rotates raw photos
 ├── README.md                      # Comprehensive documentation and setup guide
 ├── requirements.txt               # Pinned local dependencies
 ├── dataset_custom/                # Processed custom dataset (224x224 JPEGs + annotations.csv)
-├── dataset_custom.zip             # Ready-to-upload zip archive for Kaggle
-└── rocole_coffee_disease_cnn.ipynb # Complete training pipeline (generated)
+└── rocole_coffee_disease_cnn.ipynb # Complete 2-stage training notebook
 ```
 
 ---

@@ -299,18 +299,36 @@ def load_class_indices():
 # Image Preprocessing & Optical Analysis
 # ==============================================================================
 def assess_leaf_image_quality(image: Image.Image):
-    """Computes optical quality metrics (resolution, sharpness proxy, aspect ratio)."""
+    """Computes optical quality metrics (resolution, sharpness, and botanical foliar validation)."""
     width, height = image.size
     aspect_ratio = width / height if height > 0 else 1.0
     
     # Sharpness proxy using variance of grayscale gradient
     gray = image.convert("L").resize((128, 128))
-    arr = np.array(gray, dtype=np.float32)
-    gy, gx = np.gradient(arr)
+    arr_gray = np.array(gray, dtype=np.float32)
+    gy, gx = np.gradient(arr_gray)
     sharpness_score = float(np.mean(gx**2 + gy**2))
     
     is_sharp = sharpness_score > 40.0
     is_adequate_res = width >= 224 and height >= 224
+
+    # Botanical foliar tissue validation (HSV color spectrum analysis)
+    from matplotlib.colors import rgb_to_hsv
+    rgb_arr = np.array(image.convert("RGB").resize((128, 128)), dtype=np.float32) / 255.0
+    hsv = rgb_to_hsv(rgb_arr)
+    h, s, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+    
+    # Green chlorophyll mask (vegetation)
+    green_mask = (h >= 0.18) & (h <= 0.48) & (s >= 0.15) & (v >= 0.10)
+    # Rust / chlorotic / yellow-brown foliar tissue
+    rust_yellow_mask = (h >= 0.08) & (h < 0.18) & (s >= 0.30) & (v >= 0.20)
+    foliar_mask = green_mask | rust_yellow_mask
+    
+    green_pct = float(np.mean(green_mask)) * 100.0
+    foliar_pct = float(np.mean(foliar_mask)) * 100.0
+    
+    # Valid leaf criteria: genuine plant tissue present
+    is_valid_leaf = (green_pct >= 8.0) or (foliar_pct >= 18.0)
 
     return {
         "width": width,
@@ -318,7 +336,10 @@ def assess_leaf_image_quality(image: Image.Image):
         "aspect_ratio": aspect_ratio,
         "sharpness_score": sharpness_score,
         "is_sharp": is_sharp,
-        "is_adequate_res": is_adequate_res
+        "is_adequate_res": is_adequate_res,
+        "green_pct": green_pct,
+        "foliar_pct": foliar_pct,
+        "is_valid_leaf": is_valid_leaf
     }
 
 
@@ -531,19 +552,45 @@ def main():
             # Optical Quality Box
             sharpness_icon = "🟢" if opt_quality["is_sharp"] else "🟡"
             res_icon = "🟢" if opt_quality["is_adequate_res"] else "🟡"
+            foliar_icon = "🟢" if opt_quality["is_valid_leaf"] else "🔴"
             st.markdown(
                 f"""
                 <div class="optical-card">
                     <strong>🔍 Optical Inspection:</strong><br>
                     • Dimensions: {opt_quality['width']} × {opt_quality['height']} px ({res_icon} {'Optimal' if opt_quality['is_adequate_res'] else 'Low Resolution'})<br>
                     • Focus / Clarity: {sharpness_icon} {'Sharp Focus' if opt_quality['is_sharp'] else 'Slight Blur / Soft Focus'}<br>
-                    • Aspect Ratio: {opt_quality['aspect_ratio']:.2f}
+                    • Foliar Botanical Tissue: {foliar_icon} {opt_quality['foliar_pct']:.1f}% ({'Valid Leaf Tissue' if opt_quality['is_valid_leaf'] else 'Non-Leaf Target'})
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
-        # 2. Run Neural Inference
+        # 2. Botanical Foliar Gate (Validate genuine leaf before neural inference)
+        if not opt_quality["is_valid_leaf"]:
+            with col_diag:
+                st.error("🚫 **NON-LEAF IMAGE DETECTED**")
+                st.markdown(
+                    f"""
+                    <div style="background-color: #fef2f2; border: 2.5px solid #ef4444; border-radius: 14px; padding: 22px; color: #991b1b; margin-top: 10px;">
+                        <div style="font-size: 1.2rem; font-weight: 800; margin-bottom: 8px; color: #b91c1c;">
+                            ⚠️ Not a Recognized Coffee Leaf
+                        </div>
+                        <p style="font-size: 0.98rem; margin: 0 0 14px 0; color: #7f1d1d; line-height: 1.55;">
+                            The uploaded specimen does not exhibit the biochemical color spectrum or cellular chlorophyll signatures 
+                            typical of botanical coffee leaves.
+                        </p>
+                        <div style="font-size: 0.88rem; background: #fee2e2; border-left: 4px solid #ef4444; padding: 12px 16px; border-radius: 8px; color: #991b1b; line-height: 1.5;">
+                            • <strong>Detected Foliar Pigment:</strong> {opt_quality['foliar_pct']:.1f}% (Minimum required: 18.0%)<br>
+                            • <strong>Chlorophyll Index:</strong> {opt_quality['green_pct']:.1f}%<br>
+                            • <strong>Required Action:</strong> Please upload a genuine, close-up photograph of a Robusta coffee leaf.
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            continue
+
+        # 3. Run Neural Inference
         with col_diag:
             with st.spinner("Executing neural foliar scan..."):
                 pred_class, confidence, probs, latency_ms = predict_disease(image, model, is_demo, idx_to_class)
