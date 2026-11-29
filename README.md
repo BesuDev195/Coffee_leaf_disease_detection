@@ -219,15 +219,4 @@ dataset_custom/
 
 This project demonstrates the application of deep learning and computer vision in agricultural disease diagnosis. It combines MobileNetV2 transfer learning, image preprocessing, and an interactive Streamlit application to support automated Robusta coffee leaf disease identification.
 
-## 📚 Dataset & Resources
-
-- **Dataset:** [RoCoLe – Robusta Coffee Leaf Dataset](https://www.kaggle.com/code/hyq3rfly/rocole)
-- **Architecture:** MobileNetV2
-- **Framework:** TensorFlow / Keras
-- **Interface:** Streamlit
-- **Language:** Python
-
----
-
-**Developed with Python, TensorFlow, and a passion for AI-powered agriculture.** 🍃
 
