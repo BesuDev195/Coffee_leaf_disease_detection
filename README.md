@@ -77,49 +77,140 @@ This creates `rocole_coffee_disease_cnn.ipynb` containing all alternating markdo
 
 ## 🗂️ Step 3: Dataset Ingestion & Organization
 
-The system fuses two data sources inside the notebook:
 
-### Source A: RoCoLe Dataset (Robusta Coffee Leaf)
-- **Source**: Available on Kaggle (Search: `"RoCoLe"` or `"Robusta Coffee Leaf Disease"`).
-- **Structure**: Contains leaf photographs along with an annotations CSV file indicating disease status (`healthy`, `rust` severity levels, and `red spider mite`).
-- **Auto-Scanner**: The notebook automatically searches `/kaggle/input` (or local subfolders) for the CSV and images, maps all rust levels to `"rust"`, red spider mite to `"mites"`, and healthy to `"healthy"`.
 
-### Source B: Custom Field Photos (`raw_ds/` ➔ `dataset_custom/`)
-If you have captured your own Robusta leaf photos in `raw_ds/`, run the custom preprocessor script with degree augmentation:
+The system combines two image sources to create a unified Robusta coffee leaf disease dataset.
+
+### 3.1 Dataset Sources
+
+**Source A: RoCoLe Dataset**
+
+- Source: [RoCoLe Dataset on Kaggle](https://www.kaggle.com/code/hyq3rfly/rocole)
+- Contains expert-labeled Robusta coffee leaf images.
+- Includes healthy leaves, different coffee rust severity levels, and red spider mite infestation.
+- All rust severity levels (1–4) are mapped into a single `rust` classification category.
+
+**Source B: Custom Field Dataset**
+
+- Original photographs collected from Robusta coffee fields.
+- Organized into `healthy`, `mites`, and `rust` categories.
+- Expanded through image preprocessing and augmentation.
+- Converted into standardized RGB JPEG images.
+
+### 3.2 Combined Dataset Distribution
+
+The combined dataset contains 2,088 images across three target classes.
+
+| Disease Class | RoCoLe Images | Custom Augmented Images | Total Images | Distribution |
+|---|---:|---:|---:|---:|
+| Healthy | 791 | 232 | **1,023** | 49.0% |
+| Mites | 167 | 0 | **167** | 8.0% |
+| Rust | 602 | 296 | **898** | 43.0% |
+| **Total** | **1,560** | **528** | **2,088** | **100%** |
+
+### 3.3 Dataset Distribution Visualization
+
+| Class | Distribution |
+|---|---|
+| Healthy | ████████████████████████ 49.0% |
+| Rust | █████████████████████ 43.0% |
+| Mites | ████ 8.0% |
+
+### 3.4 Custom Dataset Composition
+
+The custom dataset is generated from original field photographs.
+
+| Class | Original Images | Augmented Images |
+|---|---:|---:|
+| Healthy | 58 | 232 |
+| Rust | 74 | 296 |
+| Mites | 0 | 0 |
+| **Total** | **132** | **528** |
+
+The augmented images provide additional visual variations, but they are derived from the original photographs and do not represent independent biological samples.
+
+### 3.5 Mites Dataset Handling
+
+The Mites class contains 167 authentic RoCoLe images.
+
+Placeholder or duplicate images in `raw_ds/mites/` are excluded from the combined dataset to avoid misleading duplicate samples and conflicting labels.
+
+The resulting dataset retains the original 167 Mites images.
+
+### 3.6 Custom Dataset Preprocessing
+
+Run the following command to process custom field photographs:
 
 ```bash
-# Default: 4 degree rotations (0°, 90°, 180°, 270°) -> 4x dataset multiplier
-python process_custom_data.py --input_dir raw_ds --output_dir dataset_custom --size 224
-
-# Or specify any custom degree rotations (e.g., 8 angles: 0, 45, 90, 135, 180, 225, 270, 315)
-python process_custom_data.py --degrees 0 45 90 135 180 225 270 315
+python process_custom_data.py \
+    --input_dir raw_ds \
+    --output_dir dataset_custom \
+    --size 224
 ```
 
-This script:
-1. Generates **multi-degree rotations** (default: 0°, 90°, 180°, 270° — 4 orientation variants per leaf).
-2. Normalizes all image formats (`.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`) to standard 3-channel **RGB JPEGs**.
-3. Applies **EXIF orientation correction** so camera photos are upright.
-4. Resizes all photos to exactly **224x224** using high-quality Lanczos resampling.
-5. Generates standard RoCoLe-compatible labels and rotation degrees in `dataset_custom/annotations.csv`.
-6. Detects duplicates and creates `dataset_custom.zip` ready for one-click upload to Kaggle.
+The preprocessing pipeline performs:
 
-```
-dataset_custom/
-├── annotations.csv          <- Metadata table with 'rotation_deg', 'healthy', 'mites', 'rust'
-├── dataset_summary.json
-├── healthy/
-│   ├── custom_healthy_0001_deg000.jpg
-│   ├── custom_healthy_0001_deg090.jpg
-│   ├── custom_healthy_0001_deg180.jpg
-│   ├── custom_healthy_0001_deg270.jpg
-│   └── ...
-├── mites/
-│   └── ...
-└── rust/
-    └── ...
-```
+1. Multi-degree image rotations.
+2. Image format standardization.
+3. EXIF orientation correction.
+4. RGB conversion.
+5. Resizing to 224 × 224 pixels.
+6. Annotation generation.
+7. Duplicate detection.
 
----
+### 3.7 Dataset Quality Control
+
+Before model training, the dataset should be checked for:
+
+- Duplicate images and placeholder files.
+- Incorrect class labels.
+- Corrupted image files.
+- Missing annotations.
+- Inconsistent image dimensions.
+- Data leakage between training, validation, and test sets.
+
+**Important:** Original images should be split into training, validation, and test sets before augmentation. All augmented versions of an original photograph must remain in the same split.
+
+### 3.8 Class Imbalance Analysis
+
+The dataset is imbalanced because Mites represents only 8% of the total images.
+
+To address this challenge, the training pipeline incorporates:
+
+1. **Inverse Class Weighting:** Gives greater loss importance to errors involving minority classes.
+2. **Dynamic Data Augmentation:** Introduces variations in image orientation, scale, and contrast.
+3. **Stratified Splitting:** Maintains approximately consistent class distributions across dataset subsets.
+4. **Minority-Sensitive Evaluation:** Uses per-class precision, recall, F1-score, and confusion matrices.
+
+These techniques aim to improve recognition across all three classes rather than relying only on overall accuracy.
+
+### 3.9 Dataset Splitting
+
+The proposed dataset splitting strategy is:
+
+| Subset | Percentage |
+|---|---:|
+| Training | 70% |
+| Validation | 15% |
+| Testing | 15% |
+| **Total** | **100%** |
+
+The actual number of images in each subset depends on the splitting implementation and rounding.
+
+Stratification is used to maintain class representation across the three subsets.
+
+### 3.10 Dataset Preparation Objective
+
+The main objective of dataset integration is to provide a diverse and consistently labeled collection of Robusta coffee leaf images.
+
+Combining RoCoLe and custom field photographs helps expose the MobileNetV2 model to different leaf appearances and environmental conditions.
+
+The resulting dataset supports the three-class classification task:
+
+- Healthy
+- Mites
+- Rust
+
 
 ## 🏋️ Step 4: Model Training Options
 
