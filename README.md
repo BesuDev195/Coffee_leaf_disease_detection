@@ -197,7 +197,7 @@ The proposed dataset splitting strategy is:
 
 The actual number of images in each subset depends on the splitting implementation and rounding.
 
-Stratification is used to maintain class representation across the three subsets.
+Stratification is used to maintain class representation across the three subsets ( halthy,mits and rust).
 
 ### 3.10 Dataset Preparation Objective
 
