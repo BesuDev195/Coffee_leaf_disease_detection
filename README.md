@@ -1,7 +1,7 @@
 # 🍃 Robusta Coffee Leaf Disease Diagnosis AI System
 
 An operational Computer Vision and agronomic surveillance system for diagnosing foliar diseases and pests in **Robusta Coffee (*Coffea canephora*)** leaves using Transfer Learning with **MobileNetV2**.
-## 👥 Team Contributions
+## 👥 strimlit.app(app.py)
 - **Frontend & Streamlit UI Integration (`app.py`), QA & Documentation:**
 ---
 [https://www.kaggle.com/code/hyq3rfly/rocole]
